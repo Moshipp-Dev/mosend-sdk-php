@@ -17,11 +17,21 @@ final class ConversationsResource extends Resource
      */
     public function list(array $query = []): array
     {
-        return Paginator::page($this->rawList($query));
+        $payload = $this->rawList($query);
+        // La API devuelve una lista plana de hasta `take` (100 por defecto): hay
+        // más si vino llena, y el cursor es el id de la última. Antes
+        // hasNextPage salía siempre false e iterate() se quedaba en la primera.
+        if (is_array($payload) && ($payload === [] || array_keys($payload) === range(0, count($payload) - 1))) {
+            $take = max(1, min(100, (int) ($query['take'] ?? 100)));
+            $ultima = $payload === [] ? null : $payload[count($payload) - 1];
+            $id = is_array($ultima) ? ($ultima['id'] ?? null) : null;
+            return ['data' => $payload, 'endCursor' => $id, 'hasNextPage' => $id !== null && count($payload) === $take];
+        }
+        return Paginator::page($payload);
     }
 
     /**
-     * Itera TODAS las conversaciones (maneja el cursor por vos).
+     * Itera TODAS las conversaciones (maneja el cursor por ti).
      *
      * @param array<string,mixed> $query
      * @return \Generator<int,mixed>
@@ -29,9 +39,18 @@ final class ConversationsResource extends Resource
     public function iterate(array $query = []): \Generator
     {
         $self = $this;
-        return Paginator::iterate(static function (array $params) use ($self) {
-            return $self->rawList($params);
-        }, $query);
+        $cursor = null;
+        $safety = 0;
+        do {
+            $page = $self->list($cursor === null ? $query : array_merge($query, ['cursor' => $cursor]));
+            foreach ($page['data'] as $item) {
+                yield $item;
+            }
+            $cursor = $page['hasNextPage'] ? $page['endCursor'] : null;
+            if (++$safety > 10000) {
+                throw new \RuntimeException('iterate: límite de seguridad excedido (10000 páginas).');
+            }
+        } while ($cursor !== null);
     }
 
     /** @return mixed */

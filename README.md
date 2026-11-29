@@ -34,7 +34,7 @@ $msg = $mosend->messages->send([
 ]);
 echo $msg['id'], ' ', $msg['metaMessageId'], PHP_EOL;
 
-// Paginar conversaciones (maneja el cursor por vos)
+// Paginar conversaciones (maneja el cursor por ti)
 foreach ($mosend->conversations->iterate(['status' => 'open']) as $conv) {
     echo $conv['id'], PHP_EOL;
 }
@@ -77,7 +77,10 @@ try {
 ## Idempotencia y reintentos
 
 ```php
-$mosend->messages->send([...], ['idempotencyKey' => 'order-42-greeting']);
+// clientId: si repites el envío con el mismo valor, la API devuelve el mensaje
+// que ya existe en vez de enviarlo otra vez. (La cabecera Idempotency-Key no la
+// lee la API; la opción idempotencyKey se copia a clientId en messages->send.)
+$mosend->messages->send([..., 'clientId' => 'order-42-greeting']);
 
 $mosend = new MosendClient([
     'apiKey'  => '...',

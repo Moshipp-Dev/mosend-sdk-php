@@ -196,7 +196,9 @@ class HttpClient
      */
     private function buildHeaders(array $opts, bool $isMultipart): array
     {
-        $headers = ['Accept: application/json', 'User-Agent: ' . $this->userAgent];
+        // x-mosend-client: sdk → fuera de un navegador la API devuelve el
+        // refresh token en el cuerpo del login y de /auth/refresh.
+        $headers = ['Accept: application/json', 'User-Agent: ' . $this->userAgent, 'x-mosend-client: sdk'];
         foreach ($this->defaultHeaders as $k => $v) {
             $headers[] = $k . ': ' . $v;
         }
@@ -208,9 +210,8 @@ class HttpClient
         if (!$isMultipart && array_key_exists('body', $opts) && $opts['body'] !== null) {
             $headers[] = 'Content-Type: application/json';
         }
-        if (!empty($opts['idempotencyKey'])) {
-            $headers[] = 'Idempotency-Key: ' . $opts['idempotencyKey'];
-        }
+        // La API no lee Idempotency-Key: la idempotencia es `clientId` en el
+        // cuerpo de messages->send() (ver MessagesResource).
         if (!empty($opts['headers']) && is_array($opts['headers'])) {
             foreach ($opts['headers'] as $k => $v) {
                 $headers[] = $k . ': ' . $v;

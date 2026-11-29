@@ -18,11 +18,11 @@ final class MessagesResource extends Resource
     {
         $orgId = $this->requireOrgId($input['orgId'] ?? null);
         unset($input['orgId']);
-        $opts = ['body' => $input];
-        if (isset($options['idempotencyKey'])) {
-            $opts['idempotencyKey'] = $options['idempotencyKey'];
+        // La idempotencia real es `clientId`; la opción vieja se copia ahí.
+        if (!empty($options['idempotencyKey']) && empty($input['clientId'])) {
+            $input['clientId'] = $options['idempotencyKey'];
         }
-        return $this->http->request('POST', "/organizations/{$orgId}/messages", $opts);
+        return $this->http->request('POST', "/organizations/{$orgId}/messages", ['body' => $input]);
     }
 
     /**

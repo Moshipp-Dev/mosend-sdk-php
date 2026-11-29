@@ -28,7 +28,9 @@ final class ErrorFactory
         }
 
         $extra = [
-            'code' => $parsed['error'] ?? 'api_error',
+            // El código propio de Mosend (TRIAL_EXPIRED…) cuando lo hay; si no,
+            // el nombre del estado HTTP, como antes.
+            'code' => isset($parsed['code']) ? (string) $parsed['code'] : ($parsed['error'] ?? 'api_error'),
             'body' => $body,
             'requestId' => $requestId,
         ];

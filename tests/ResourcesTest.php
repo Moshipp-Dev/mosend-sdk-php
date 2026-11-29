@@ -49,7 +49,9 @@ final class ResourcesTest extends TestCase
         self::assertSame('POST', $call['method']);
         self::assertSame('/organizations/org-1/messages', $this->path($r));
         self::assertSame('573001234567', $r->lastBody()['to']);
-        self::assertSame('k1', $call['opts']['idempotencyKey']);
+        // La API no lee Idempotency-Key: la opción viaja como clientId.
+        self::assertSame('k1', $r->lastBody()['clientId']);
+        self::assertArrayNotHasKey('idempotencyKey', $call['opts']);
         self::assertArrayNotHasKey('orgId', $r->lastBody());
     }
 
